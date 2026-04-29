@@ -1,0 +1,199 @@
+CREATE TABLE Book (
+    Book_id VARCHAR(6) PRIMARY KEY,
+    Title VARCHAR(50) NOT NULL,
+    Author VARCHAR(30) NOT NULL,
+    Category VARCHAR(20),
+    Price DECIMAL(8,2) NOT NULL CHECK (Price > 0),
+    Qty_available INT NOT NULL,
+    CHECK (Book_id LIKE 'B%')
+);
+
+CREATE TABLE Member (
+    Member_id VARCHAR(6) PRIMARY KEY,
+    Name VARCHAR(30) NOT NULL,
+    City VARCHAR(20),
+    State VARCHAR(20),
+    Phone BIGINT,
+    Membership_type VARCHAR(10),
+    CHECK (Member_id LIKE 'M%'),
+    CHECK (Membership_type IN ('Gold','Silver','Basic'))
+);
+
+CREATE TABLE Issue (
+    Issue_id VARCHAR(6) PRIMARY KEY,
+    Book_id VARCHAR(6),
+    Member_id VARCHAR(6),
+    Issue_date DATE NOT NULL,
+    Return_date DATE,
+    Status VARCHAR(10),
+    CHECK (Issue_id LIKE 'I%'),
+    CHECK (Status IN ('Issued','Returned','Overdue')),
+    FOREIGN KEY (Book_id) REFERENCES Book(Book_id),
+    FOREIGN KEY (Member_id) REFERENCES Member(Member_id)
+);
+
+INSERT INTO Book VALUES
+('B00001','Data Structures','Mark Allen','CS',450,10),
+('B00002','DBMS Concepts','Korth','CS',550,8),
+('B00003','Operating Systems','Galvin','CS',600,5),
+('B00004','Computer Networks','Tanenbaum','CS',700,6),
+('B00005','Algorithms','Cormen','CS',850,4),
+('B00006','Discrete Math','Kenneth Rosen','Math',400,12),
+('B00007','Python Programming','Lutz','CS',500,7);
+
+INSERT INTO Member VALUES
+('M00001','Rahul Sharma','Mumbai','Maharashtra',9876543210,'Gold'),
+('M00002','Priya Mehta','Pune','Maharashtra',9876500001,'Silver'),
+('M00003','Arun Kumar','Delhi','Delhi',9876500002,'Basic'),
+('M00004','Sneha Patil','Bangalore','Karnataka',9876500003,'Gold'),
+('M00005','Vijay Nair','Chennai','Tamil Nadu',9876500004,'Silver');
+
+INSERT INTO Issue VALUES
+('I00001','B00001','M00001','2024-01-01','2024-01-10','Returned'),
+('I00002','B00002','M00002','2024-01-05','2024-01-15','Issued'),
+('I00003','B00003','M00001','2024-01-10','2024-01-20','Overdue'),
+('I00004','B00004','M00003','2024-02-15','2024-02-25','Returned'),
+('I00005','B00005','M00004','2024-02-20','2024-03-01','Issued');
+
+
+Q1. Retrieve all details from the Book table.
+SELECT * FROM Book;
+
+
+Q2. Rename the table Book to Book_Master.
+RENAME TABLE Book TO Book_Master;
+
+
+Q3. Find the total number of books in the library.
+SELECT COUNT(*) AS Total_Books FROM Book_Master;
+
+
+Q4. Retrieve the names and cities of all members.
+SELECT Name, City FROM Member;
+
+
+Q5. Add a column 'Fine_amount' of data type Decimal(8,2) to the Issue table.
+ALTER TABLE Issue ADD Fine_amount DECIMAL(8,2);
+
+
+Q6. Find the member names who have books currently in 'Overdue' status — use joins.
+SELECT m.Name
+FROM Member m
+JOIN Issue i ON m.Member_id = i.Member_id
+WHERE i.Status = 'Overdue';
+
+Q7. Find the minimum and maximum price of books.
+SELECT MIN(Price), MAX(Price) FROM Book;
+
+
+Q8. Retrieve the book title and member name for all issued books — use nested queries.
+SELECT 
+    (SELECT Title FROM Book b WHERE b.Book_id = i.Book_id) AS Title,
+    (SELECT Name FROM Member m WHERE m.Member_id = i.Member_id) AS Member_Name
+FROM Issue i
+WHERE i.Status = 'Issued';
+
+
+Q9. List all the books whose category is 'CS'.
+SELECT * FROM Book WHERE Category = 'CS';
+
+
+Q10. Find the count of books grouped by category.
+SELECT Category, COUNT(*) 
+FROM Book
+GROUP BY Category;
+
+
+Q11. Update the price of book 'B00001' to 500.00.
+UPDATE Book SET Price = 500 WHERE Book_id = 'B00001';
+
+
+Q12. Create a view that contains Book_id, Title and Author from the Book table.
+CREATE VIEW Book_View AS
+SELECT Book_id, Title, Author FROM Book;
+
+
+Q13. Find total quantity of books available in the library.
+SELECT SUM(Qty_available) FROM Book;
+
+
+Q14. Create a function that labels book price as 'Budget' (< 400), 'Mid-Range' (400–700), or 'Premium' (> 700) based on Price.
+DELIMITER //
+CREATE FUNCTION Price_Category(p DECIMAL(8,2))
+RETURNS VARCHAR(20)
+DETERMINISTIC
+BEGIN
+    DECLARE result VARCHAR(20);
+    IF p < 400 THEN
+        SET result = 'Budget';
+    ELSEIF p BETWEEN 400 AND 700 THEN
+        SET result = 'Mid-Range';
+    ELSE
+        SET result = 'Premium';
+    END IF;
+    RETURN result;
+END //
+DELIMITER ;
+
+SELECT Book_id, Title, Price, Price_Category(Price) AS Category
+FROM Book;
+
+
+Q15. Implement a cursor that fetches Book_id and Title from the Book table and displays them.
+DELIMITER //
+CREATE PROCEDURE Show_Books()
+BEGIN
+    DECLARE done INT DEFAULT FALSE;
+    DECLARE b_id VARCHAR(6);
+    DECLARE b_title VARCHAR(50);
+    DECLARE cur CURSOR FOR 
+        SELECT Book_id, Title FROM Book;
+    DECLARE CONTINUE HANDLER FOR NOT FOUND SET done = TRUE;
+    OPEN cur;
+    read_loop: LOOP
+        FETCH cur INTO b_id, b_title;
+        IF done THEN
+            LEAVE read_loop;
+        END IF;
+        SELECT b_id AS Book_ID, b_title AS Title;
+    END LOOP;
+    CLOSE cur;
+END //
+DELIMITER ;
+
+CALL Show_Books();
+
+
+Q16. Create a trigger on the Member table to automatically convert the Name field to uppercase on insert.
+DELIMITER //
+CREATE TRIGGER trg_member_upper
+BEFORE INSERT ON Member
+FOR EACH ROW
+BEGIN
+    SET NEW.Name = UPPER(NEW.Name);
+END //
+DELIMITER ;
+
+INSERT INTO Member VALUES
+('M00008','hammad shaikh','Mumbai','Maharashtra',9999999999,'Gold');
+
+SELECT * FROM Member WHERE Member_id = 'M00008';
+
+
+Q17. Create a procedure that accepts a Member_id as input and returns the total number of books currently issued to that member.
+DELIMITER //
+CREATE PROCEDURE Count_Issued_Books (
+    IN m_id VARCHAR(6),
+    OUT total_books INT
+)
+BEGIN
+    SELECT COUNT(*) INTO total_books
+    FROM Issue
+    WHERE Member_id = m_id
+    AND Status = 'Issued';
+END //
+DELIMITER ;
+
+SET @result = 0;
+CALL Count_Issued_Books('M00002', @result);
+SELECT @result AS Total_Issued_Books;

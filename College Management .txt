@@ -1,0 +1,222 @@
+CREATE TABLE Student (
+    Student_id VARCHAR(6) PRIMARY KEY,
+    Name VARCHAR(30) NOT NULL,
+    Branch VARCHAR(20) NOT NULL,
+    Semester INT,
+    City VARCHAR(20),
+    CGPA DECIMAL(4,2) NOT NULL,
+    Email VARCHAR(30) NOT NULL,
+    CHECK (Student_id LIKE 'S%'),
+    CHECK (Semester BETWEEN 1 AND 8)
+);
+
+CREATE TABLE Course (
+    Course_id VARCHAR(6) PRIMARY KEY,
+    Course_name VARCHAR(30) NOT NULL,
+    Credits INT NOT NULL CHECK (Credits > 0),
+    Department VARCHAR(20) NOT NULL,
+    Faculty VARCHAR(30) NOT NULL,
+    Max_students INT NOT NULL,
+    CHECK (Course_id LIKE 'C%')
+);
+
+CREATE TABLE Enrollment (
+    Enroll_id VARCHAR(6) PRIMARY KEY,
+    Student_id VARCHAR(6),
+    Course_id VARCHAR(6),
+    Enroll_date DATE NOT NULL,
+    Grade VARCHAR(2),
+    Attendance INT,
+    CHECK (Enroll_id LIKE 'E%'),
+    CHECK (Grade IN ('AA','AB','BB','BC','CC','FF')),
+    CHECK (Attendance BETWEEN 0 AND 100),
+    FOREIGN KEY (Student_id) REFERENCES Student(Student_id),
+    FOREIGN KEY (Course_id) REFERENCES Course_Catalog(Course_id)
+);
+
+INSERT INTO Student VALUES
+('S00001','Ananya Tiwari','IT',6,'Mumbai',8.50,'ananya@college.edu'),
+('S00002','Rohan Verma','CS',4,'Pune',7.80,'rohan@college.edu'),
+('S00003','Pooja Nair','EC',6,'Bangalore',9.10,'pooja@college.edu'),
+('S00004','Karan Shah','ME',8,'Delhi',6.90,'karan@college.edu'),
+('S00005','Divya Pillai','CS',2,'Chennai',8.20,'divya@college.edu'),
+('S00006','Arjun Menon','IT',4,'Mumbai',7.50,'arjun@college.edu');
+
+INSERT INTO Course VALUES
+('C00001','Database Systems',4,'IT','Prof. Joshi',60),
+('C00002','Computer Networks',4,'CS','Prof. Reddy',60),
+('C00003','Software Engineering',3,'IT','Prof. Patil',55),
+('C00004','Machine Learning',4,'CS','Prof. Kumar',50),
+('C00005','Digital Electronics',4,'EC','Prof. Bhat',65);
+
+INSERT INTO Enrollment VALUES
+('E00001','S00001','C00001','2023-07-01','AA',92),
+('E00002','S00001','C00003','2023-07-01','AB',88),
+('E00003','S00002','C00002','2023-07-01','BB',75),
+('E00004','S00003','C00005','2023-07-01','AA',95),
+('E00005','S00004','C00003','2023-07-01','BC',60),
+('E00006','S00005','C00004','2023-07-01','AB',85),
+('E00007','S00006','C00001','2023-07-01','BB',78);
+
+
+
+Q1. Retrieve the Name, Branch, and CGPA of all students.
+SELECT Name, Branch, CGPA
+FROM Student;
+
+
+Q2. List all courses offered by the 'CS' department.
+SELECT *
+FROM Course
+WHERE Department = 'CS';
+
+
+Q3. Find the total number of students.
+SELECT COUNT(*) AS Total_Students
+FROM Student;
+
+
+Q4. Rename the table Course to Course_Catalog.
+RENAME TABLE Course TO Course_Catalog;
+
+
+Q5. List all students from 'Mumbai' and 'Pune'.
+SELECT * 
+FROM Student
+WHERE City IN ('Mumbai','Pune');
+
+
+Q6. List students whose names end with 'i' and contain 6 or more characters.
+SELECT * 
+FROM Student
+WHERE Name LIKE '%i'
+AND LENGTH(Name) >= 6;
+
+
+Q7. Retrieve students with CGPA between 7.5 and 9.0.
+SELECT * 
+FROM Student
+WHERE CGPA BETWEEN 7.5 AND 9.0;
+
+
+Q8. Find the count of students in each branch in descending order.
+SELECT Branch, COUNT(*) AS Total_Students
+FROM Student
+GROUP BY Branch
+ORDER BY Total_Students DESC;
+
+
+Q9. Describe the Student table.
+DESC Student;
+
+
+Q10. Find the student name and course name for all enrollments — use joins.
+SELECT s.Name AS Student_Name, c.Course_name
+FROM Enrollment e
+JOIN Student s ON e.Student_id = s.Student_id
+JOIN Course_Catalog c ON e.Course_id = c.Course_id;
+
+
+Q11. Find the student name and branch for enrollment ID 'E00003' — use nested queries.
+SELECT Name, Branch
+FROM Student
+WHERE Student_id = (
+    SELECT Student_id
+    FROM Enrollment
+    WHERE Enroll_id = 'E00003'
+);
+
+
+Q12. Find the total credits enrolled per student.
+SELECT s.Name, SUM(c.Credits) AS Total_Credits
+FROM Enrollment e
+JOIN Student s ON e.Student_id = s.Student_id
+JOIN Course_Catalog c ON e.Course_id = c.Course_id
+GROUP BY s.Name;
+
+
+Q13. List the students who have received grade 'AA' in any course.
+SELECT DISTINCT s.Name
+FROM Student s
+JOIN Enrollment e ON s.Student_id = e.Student_id
+WHERE e.Grade = 'AA';
+
+
+Q14. Retrieve all rows of the Enrollment table.
+SELECT * FROM Enrollment;
+
+
+Q15. Add a column 'Remarks' of data type Varchar(50) to the Enrollment table.
+ALTER TABLE Enrollment
+ADD Remarks VARCHAR(50);
+
+
+Q16. Find all Course_ids where average attendance is greater than 80%.
+SELECT Course_id
+FROM Enrollment
+GROUP BY Course_id
+HAVING AVG(Attendance) > 80;
+
+
+Q17. Find the maximum and minimum CGPA of students.
+SELECT MAX(CGPA) AS Max_CGPA, MIN(CGPA) AS Min_CGPA
+FROM Student;
+
+
+Q18. Create a view that contains Enroll_id, Student_id and Course_id.
+CREATE VIEW Enrollment_View AS
+SELECT Enroll_id, Student_id, Course_id
+FROM Enrollment;
+
+SELECT * FROM Enrollment_View;
+
+
+Q19. Create a function that assigns 'Distinction' (CGPA >= 9), 'First Class' (>= 7), 'Second Class' (>= 5.5), or 'Pass' (>= 4) based on CGPA.
+DELIMITER //
+CREATE FUNCTION Grade_Category(cg DECIMAL(4,2))
+RETURNS VARCHAR(20)
+DETERMINISTIC
+BEGIN
+    DECLARE result VARCHAR(20);
+    IF cg >= 9 THEN
+        SET result = 'Distinction';
+    ELSEIF cg >= 7 THEN
+        SET result = 'First Class';
+    ELSEIF cg >= 5.5 THEN
+        SET result = 'Second Class';
+    ELSEIF cg >= 4 THEN
+        SET result = 'Pass';
+    ELSE
+        SET result = 'Fail';
+    END IF;
+    RETURN result;
+END //
+DELIMITER ;
+
+SELECT Student_id, Name, CGPA, Grade_Category(CGPA) AS Grade
+FROM Student;
+
+
+Q20. Create a trigger to populate an audit table whenever a student record is updated.
+CREATE TABLE Student_Audit (
+    Student_id VARCHAR(6),
+    Old_Name VARCHAR(30),
+    Old_CGPA DECIMAL(4,2),
+    Updated_At TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+DELIMITER //
+CREATE TRIGGER trg_student_update
+BEFORE UPDATE ON Student
+FOR EACH ROW
+BEGIN
+    INSERT INTO Student_Audit(Student_id, Old_Name, Old_CGPA)
+    VALUES (OLD.Student_id, OLD.Name, OLD.CGPA);
+END //
+DELIMITER ;
+
+UPDATE Student
+SET CGPA = 9.80
+WHERE Student_id = 'S00002';
+
+SELECT * FROM Student_Audit;

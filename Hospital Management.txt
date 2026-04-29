@@ -1,0 +1,218 @@
+CREATE TABLE Patient (
+    Patient_id VARCHAR(6) PRIMARY KEY,
+    Name VARCHAR(30) NOT NULL,
+    Age INT NOT NULL CHECK (Age > 0),
+    Gender CHAR(1),
+    City VARCHAR(20),
+    Blood_group VARCHAR(5),
+    Contact BIGINT,
+    CHECK (Patient_id LIKE 'P%'),
+    CHECK (Gender IN ('M','F'))
+);
+
+CREATE TABLE Doctor (
+    Doctor_id VARCHAR(6) PRIMARY KEY,
+    Name VARCHAR(30) NOT NULL,
+    Specialization VARCHAR(30) NOT NULL,
+    Department VARCHAR(20),
+    Fees DECIMAL(8,2) NOT NULL CHECK (Fees > 0),
+    Experience_yrs INT,
+    CHECK (Doctor_id LIKE 'D%')
+);
+
+CREATE TABLE Appointment (
+    Appt_id VARCHAR(6) PRIMARY KEY,
+    Patient_id VARCHAR(6),
+    Doctor_id VARCHAR(6),
+    Appt_date DATE NOT NULL,
+    Appt_time VARCHAR(10) NOT NULL,
+    Status VARCHAR(15),
+    CHECK (Appt_id LIKE 'A%'),
+    CHECK (Status IN ('Scheduled','Completed','Cancelled')),
+    FOREIGN KEY (Patient_id) REFERENCES Patient(Patient_id),
+    FOREIGN KEY (Doctor_id) REFERENCES Doctor_Info(Doctor_id)
+);
+
+INSERT INTO Patient VALUES
+('P00001','Aarav Joshi',35,'M','Mumbai','A+',9900001111),
+('P00002','Meena Rao',28,'F','Pune','B+',9900002222),
+('P00003','Suresh Pillai',45,'M','Chennai','O+',9900003333),
+('P00004','Kavita Singh',32,'F','Delhi','AB+',9900004444),
+('P00005','Rohit Gupta',52,'M','Kolkata','A-',9900005555),
+('P00006','Lata Desai',40,'F','Mumbai','B-',9900006666);
+
+INSERT INTO Doctor VALUES
+('D00001','Dr. Kapoor','Cardiology','Cardio',1500,15),
+('D00002','Dr. Reddy','Neurology','Neuro',2000,20),
+('D00003','Dr. Iyer','Orthopedics','Ortho',1200,10),
+('D00004','Dr. Sharma','Dermatology','Skin',800,8),
+('D00005','Dr. Bose','Pediatrics','Paeds',900,12);
+
+INSERT INTO Appointment VALUES
+('A00001','P00001','D00001','2024-01-10','10:00 AM','Completed'),
+('A00002','P00002','D00003','2024-01-11','11:30 AM','Scheduled'),
+('A00003','P00003','D00002','2024-01-12','09:00 AM','Cancelled'),
+('A00004','P00004','D00004','2024-01-15','02:00 PM','Completed'),
+('A00005','P00005','D00001','2024-01-20','03:30 PM','Scheduled'),
+('A00006','P00006','D00005','2024-01-22','10:00 AM','Completed');
+
+
+Q1. Retrieve the names, ages, and blood groups of all patients.
+SELECT Name, Age, Blood_group 
+FROM Patient;
+
+
+Q2. List all doctors who specialize in 'Cardiology'.
+SELECT * 
+FROM Doctor
+WHERE Specialization = 'Cardiology';
+
+
+Q3. Find the total number of patients.
+SELECT COUNT(*) AS Total_Patients 
+FROM Patient;
+
+
+Q4. Rename the table Doctor to Doctor_Info.
+RENAME TABLE Doctor TO Doctor_Info;
+
+
+Q5. List all patients from 'Mumbai' and 'Delhi'.
+SELECT *
+FROM Patient
+WHERE City IN ('Mumbai','Delhi');
+
+
+Q6. List patients whose names contain the letters 'an'.
+SELECT *
+FROM Patient
+WHERE Name LIKE '%an%';
+
+
+Q7. Change the Contact number of Patient_id 'P00003' to 9811223344.
+UPDATE Patient
+SET Contact = 9811223344
+WHERE Patient_id = 'P00003';
+
+
+Q8. Find the minimum consultation fees among all doctors.
+SELECT MIN(Fees) AS Min_Fees
+FROM Doctor;
+
+
+Q9. Create a view containing Doctor_id, Name and Specialization.
+CREATE VIEW Doctor_View AS
+SELECT Doctor_id, Name, Specialization
+FROM Doctor;
+
+SELECT * FROM Doctor_View;
+
+
+Q10. Find the patient name and doctor name for all completed appointments — use joins.
+SELECT p.Name AS Patient_Name, d.Name AS Doctor_Name
+FROM Appointment a
+JOIN Patient p ON a.Patient_id = p.Patient_id
+JOIN Doctor d ON a.Doctor_id = d.Doctor_id
+WHERE a.Status = 'Completed';
+
+
+Q11. Find the patient name and city for the appointment ID 'A00003' — use nested queries.
+SELECT Name, City
+FROM Patient
+WHERE Patient_id = (
+    SELECT Patient_id
+    FROM Appointment
+    WHERE Appt_id = 'A00003'
+);
+
+
+Q12. Count the number of appointments for each doctor in descending order.
+SELECT Doctor_id, COUNT(*) AS Total_Appointments
+FROM Appointment
+GROUP BY Doctor_id
+ORDER BY Total_Appointments DESC;
+
+
+Q13. Find all doctors whose fees are above the average fees of all doctors.
+SELECT *
+FROM Doctor
+WHERE Fees > (
+    SELECT AVG(Fees)
+    FROM Doctor
+);
+
+
+Q14. Implement a trigger on the Doctor table to change the Specialization attribute to title case (first letter uppercase) on insert.
+DELIMITER //
+CREATE TRIGGER trg_doctor_titlecase
+BEFORE INSERT ON Doctor
+FOR EACH ROW
+BEGIN
+    SET NEW.Specialization =
+        CONCAT(
+            UPPER(LEFT(NEW.Specialization,1)),
+            LOWER(SUBSTRING(NEW.Specialization,2))
+        );
+END //
+DELIMITER ;
+
+INSERT INTO Doctor VALUES
+('D00008','Dr. Khan','cardiology','Cardio',1700,9);
+
+SELECT Doctor_id, Specialization 
+FROM Doctor
+WHERE Doctor_id = 'D00008';
+
+
+Q15. Copy the table Doctor as Doctor_Backup.
+CREATE TABLE Doctor_Backup AS
+SELECT * FROM Doctor;
+
+
+Q16. Alter the table by adding a column 'Qualification' of type Varchar(50).
+ALTER TABLE Doctor
+ADD Qualification VARCHAR(50);
+
+
+Q17. Describe the table Doctor.
+DESC Doctor;
+
+
+Q18. Create a function that sets priority as 'Urgent' if Status is 'Cancelled', 'Normal' if 'Completed', and 'Pending' if 'Scheduled'.
+DELIMITER //
+CREATE FUNCTION Appt_Priority(status_val VARCHAR(15))
+RETURNS VARCHAR(15)
+DETERMINISTIC
+BEGIN
+    DECLARE result VARCHAR(15);
+    IF status_val = 'Cancelled' THEN
+        SET result = 'Urgent';
+    ELSEIF status_val = 'Completed' THEN
+        SET result = 'Normal';
+    ELSE
+        SET result = 'Pending';
+    END IF;
+    RETURN result;
+END //
+DELIMITER ;
+
+SELECT Appt_id, Status, Appt_Priority(Status) AS Priority
+FROM Appointment;
+
+
+Q19. Create a procedure using IN and OUT parameters that accepts a Doctor_id and returns the number of appointments scheduled for that doctor.
+DELIMITER //
+CREATE PROCEDURE Count_Appointments (
+    IN d_id VARCHAR(6),
+    OUT total_appt INT
+)
+BEGIN
+    SELECT COUNT(*) INTO total_appt
+    FROM Appointment
+    WHERE Doctor_id = d_id;
+END //
+DELIMITER ;
+
+SET @result = 0;
+CALL Count_Appointments('D00001', @result);
+SELECT @result AS Total_Appointments;

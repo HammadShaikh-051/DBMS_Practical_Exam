@@ -1,0 +1,75 @@
+CREATE TABLE Employee (
+    Employee_id VARCHAR(6) PRIMARY KEY,
+    Name VARCHAR(30),
+    Designation VARCHAR(20) NOT NULL,
+    Branch VARCHAR(20),
+    Date_of_joining DATE,
+    Date_of_superannuation DATE,
+    Salary DECIMAL(10,2),
+    CHECK (Employee_id LIKE 'E%'),
+    CHECK (Date_of_superannuation > Date_of_joining)
+);
+
+INSERT INTO Employee VALUES
+('E00001','Amit Shah','Manager','Mumbai','2010-01-15','2035-01-15',80000),
+('E00002','Priya Nair','Developer','Pune','2018-03-20','2043-03-20',60000),
+('E00003','Rahul Verma','Analyst','Delhi','2015-06-10','2040-06-10',55000),
+('E00004','Sneha Patil','HR','Mumbai','2020-08-01','2045-08-01',50000),
+('E00005','Karan Mehta','Developer','Pune','2019-11-12','2044-11-12',65000),
+('E00006','Neha Gupta','Manager','Delhi','2012-05-05','2037-05-05',90000),
+('E00007','Ravi Kumar','Tester','Mumbai','2021-01-01','2046-01-01',45000);
+
+
+
+
+Q1. Alter the table by adding a column 'Department' of type Varchar(30).
+ALTER TABLE Employee
+ADD Department VARCHAR(30);
+
+
+Q2. Describe the table Employee.
+DESC Employee;
+
+
+Q3. Copy the table Employee as Emp_Archive.
+CREATE TABLE Emp_Archive AS
+SELECT * FROM Employee;
+
+
+Q4. Implement a trigger on the Employee table to change Name to uppercase on insert.
+DELIMITER //
+CREATE TRIGGER trg_emp_upper
+BEFORE INSERT ON Employee
+FOR EACH ROW
+BEGIN
+    SET NEW.Name = UPPER(NEW.Name);
+END //
+DELIMITER ;
+
+INSERT INTO Employee VALUES
+('E00008','hammad shaikh','Developer','Mumbai','2023-01-01','2048-01-01',70000,NULL);
+
+SELECT Name FROM Employee WHERE Employee_id = 'E00008';
+
+
+Q5. Create a suitable view and implement a procedure using OUT parameter that returns total salary for a given Branch.
+CREATE VIEW Emp_View AS
+SELECT Employee_id, Name, Branch, Salary
+FROM Employee;
+
+DELIMITER //
+CREATE PROCEDURE Total_Salary_By_Branch (
+    IN b_name VARCHAR(20),
+    OUT total_sal DECIMAL(12,2)
+)
+BEGIN
+    SELECT SUM(Salary)
+    INTO total_sal
+    FROM Employee
+    WHERE Branch = b_name;
+END //
+DELIMITER ;
+
+SET @result = 0;
+CALL Total_Salary_By_Branch('Mumbai', @result);
+SELECT @result AS Total_Salary;

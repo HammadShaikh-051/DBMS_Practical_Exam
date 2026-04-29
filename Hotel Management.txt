@@ -1,0 +1,246 @@
+CREATE TABLE Room (
+    Room_no VARCHAR(5) PRIMARY KEY,
+    Room_type VARCHAR(15),
+    Floor_no INT NOT NULL,
+    Capacity INT NOT NULL,
+    Rate_per_night DECIMAL(8,2) NOT NULL,
+    Status VARCHAR(15),
+    CHECK (Room_no LIKE 'R%'),
+    CHECK (Room_type IN ('Standard','Deluxe','Suite')),
+    CHECK (Status IN ('Available','Occupied','Maintenance')),
+    CHECK (Rate_per_night > 0)
+);
+
+CREATE TABLE Guest (
+    Guest_id VARCHAR(6) PRIMARY KEY,
+    Name VARCHAR(30) NOT NULL,
+    City VARCHAR(20),
+    Country VARCHAR(20) DEFAULT 'India',
+    Phone BIGINT NOT NULL,
+    Email VARCHAR(30),
+    CHECK (Guest_id LIKE 'G%')
+);
+
+CREATE TABLE Booking (
+    Booking_id VARCHAR(6) PRIMARY KEY,
+    Guest_id VARCHAR(6),
+    Room_no VARCHAR(5),
+    Check_in DATE NOT NULL,
+    Check_out DATE,
+    Total_amount DECIMAL(10,2) NOT NULL,
+    Payment_status VARCHAR(10),
+    CHECK (Booking_id LIKE 'K%'),
+    CHECK (Payment_status IN ('Paid','Pending','Partial')),
+    FOREIGN KEY (Guest_id) REFERENCES Guest(Guest_id),
+    FOREIGN KEY (Room_no) REFERENCES Room(Room_no)
+);
+
+INSERT INTO Room VALUES
+('R0101','Standard',1,2,2500.00,'Available'),
+('R0102','Standard',1,2,2500.00,'Occupied'),
+('R0201','Deluxe',2,3,5000.00,'Available'),
+('R0202','Deluxe',2,3,5000.00,'Maintenance'),
+('R0301','Suite',3,4,10000.00,'Occupied'),
+('R0302','Suite',3,4,10000.00,'Available');
+
+INSERT INTO Guest VALUES
+('G00001','Nidhi Kapoor','Mumbai','India',9811001100,'nidhi@mail.com'),
+('G00002','James Smith','London','UK',9811002200,'james@mail.com'),
+('G00003','Akira Tanaka','Tokyo','Japan',9811003300,'akira@mail.com'),
+('G00004','Rashida Khan','Dubai','UAE',9811004400,'rashida@mail.com'),
+('G00005','Priyanka Sen','Kolkata','India',9811005500,'priya@mail.com');
+
+INSERT INTO Booking VALUES
+('K00001','G00001','R0101','2024-01-10','2024-01-14',10000.00,'Paid'),
+('K00002','G00002','R0301','2024-01-12','2024-01-15',30000.00,'Pending'),
+('K00003','G00003','R0201','2024-01-20','2024-01-22',10000.00,'Paid'),
+('K00004','G00004','R0102','2024-02-01','2024-02-03',5000.00,'Partial'),
+('K00005','G00005','R0302','2024-02-10','2024-02-13',30000.00,'Paid');
+
+
+
+Q1. Retrieve all room details from the Room table.
+SELECT * FROM Room;
+
+
+Q2. List all guests from 'India'.
+SELECT *
+FROM Guest
+WHERE Country = 'India';
+
+
+Q3. Find the total number of rooms available.
+SELECT COUNT(*) AS Available_Rooms
+FROM Room
+WHERE Status = 'Available';
+
+
+Q4. Rename the table Guest to Guest_Register.
+RENAME TABLE Guest TO Guest_Register;
+
+
+Q5. List all 'Suite' rooms that are currently 'Available'.
+SELECT *
+FROM Room
+WHERE Room_type = 'Suite'
+AND Status = 'Available';
+
+
+Q6. Find the maximum and minimum rate per night across all room types.
+SELECT MAX(Rate_per_night) AS Max_Rate,
+       MIN(Rate_per_night) AS Min_Rate
+FROM Room;
+
+
+Q7. Count the rooms grouped by Room_type.
+SELECT Room_type, COUNT(*) AS Total_Rooms
+FROM Room
+GROUP BY Room_type;
+
+
+Q8. Display all rooms ordered by Rate_per_night in descending order.
+SELECT *
+FROM Room
+ORDER BY Rate_per_night DESC;
+
+
+Q9. Create a view that contains Room_no, Room_type, and Status.
+CREATE VIEW Room_View AS
+SELECT Room_no, Room_type, Status
+FROM Room;
+
+SELECT * FROM Room_View;
+
+
+Q10. Find the guest name and room type for all completed bookings — use joins.
+SELECT g.Name, r.Room_type
+FROM Booking b
+JOIN Guest g ON b.Guest_id = g.Guest_id
+JOIN Room r ON b.Room_no = r.Room_no;
+WHERE b.Payment_status = 'Paid';
+
+
+Q11. Find the guest name and country for booking 'K00002' — use nested queries.
+SELECT Name, Country
+FROM Guest
+WHERE Guest_id = (
+    SELECT Guest_id
+    FROM Booking
+    WHERE Booking_id = 'K00002'
+);
+
+
+Q12. Find the total revenue generated from each room type.
+SELECT r.Room_type, SUM(b.Total_amount) AS Total_Revenue
+FROM Booking b
+JOIN Room r ON b.Room_no = r.Room_no
+GROUP BY r.Room_type;
+
+
+Q13. List all guests who have a 'Pending' payment status.
+SELECT DISTINCT g.Name
+FROM Guest g
+JOIN Booking b ON g.Guest_id = b.Guest_id
+WHERE b.Payment_status = 'Pending';
+
+
+Q14. Create a trigger to populate an audit table whenever a Guest record is updated.
+CREATE TABLE Guest_Audit (
+    Guest_id VARCHAR(6),
+    Old_Name VARCHAR(30),
+    Old_Email VARCHAR(30),
+    Updated_At TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+DELIMITER //
+CREATE TRIGGER trg_guest_update
+BEFORE UPDATE ON Guest
+FOR EACH ROW
+BEGIN
+    INSERT INTO Guest_Audit(Guest_id, Old_Name, Old_Email)
+    VALUES (OLD.Guest_id, OLD.Name, OLD.Email);
+END //
+DELIMITER ;
+
+UPDATE Guest
+SET Email = 'newmail@mail.com'
+WHERE Guest_id = 'G00001';
+
+SELECT * FROM Guest_Audit;
+
+
+Q15. Copy the table Guest as Guest_Backup.
+CREATE TABLE Guest_Backup AS
+SELECT * FROM Guest;
+
+
+Q16. Alter the table by adding a column 'Loyalty_points' of type Number(6).
+ALTER TABLE Guest
+ADD Loyalty_points INT;
+
+
+Q17. Implement a cursor that concatenates Name and Email columns and displays them.
+DELIMITER //
+CREATE PROCEDURE Show_Guest_Info()
+BEGIN
+    DECLARE done INT DEFAULT FALSE;
+    DECLARE g_name VARCHAR(30);
+    DECLARE g_email VARCHAR(30);
+    DECLARE cur CURSOR FOR
+        SELECT Name, Email FROM Guest;
+    DECLARE CONTINUE HANDLER FOR NOT FOUND SET done = TRUE;
+    OPEN cur;
+    read_loop: LOOP
+        FETCH cur INTO g_name, g_email;
+        IF done THEN
+            LEAVE read_loop;
+        END IF;
+        SELECT CONCAT(g_name, ' - ', g_email) AS Guest_Info;
+    END LOOP;
+    CLOSE cur;
+END //
+DELIMITER ;
+
+CALL Show_Guest_Info();
+
+
+Q18. Create a function that sets billing category as 'Premium' (Total_amount > 20000), 'Standard' (5000–20000), or 'Budget' (< 5000).
+DELIMITER //
+CREATE FUNCTION Billing_Category(amount DECIMAL(10,2))
+RETURNS VARCHAR(20)
+DETERMINISTIC
+BEGIN
+    DECLARE result VARCHAR(20);
+    IF amount > 20000 THEN
+        SET result = 'Premium';
+    ELSEIF amount BETWEEN 5000 AND 20000 THEN
+        SET result = 'Standard';
+    ELSE
+        SET result = 'Budget';
+    END IF;
+    RETURN result;
+END //
+DELIMITER ;
+
+SELECT Booking_id, Total_amount,
+       Billing_Category(Total_amount) AS Category
+FROM Booking;
+
+
+Q19. Create a procedure using IN and OUT parameters that accepts a Guest_id and returns total amount spent by that guest.
+DELIMITER //
+CREATE PROCEDURE Total_Spent (
+    IN g_id VARCHAR(6),
+    OUT total_amt DECIMAL(12,2)
+)
+BEGIN
+    SELECT SUM(Total_amount)
+    INTO total_amt
+    FROM Booking
+    WHERE Guest_id = g_id;
+END //
+DELIMITER ;
+
+SET @result = 0;
+CALL Total_Spent('G00001', @result);
+SELECT @result AS Total_Spent;

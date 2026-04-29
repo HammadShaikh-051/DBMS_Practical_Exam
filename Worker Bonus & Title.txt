@@ -1,0 +1,110 @@
+CREATE TABLE Worker (
+    Worker_id INT PRIMARY KEY,
+    First_name VARCHAR(20),
+    Last_name VARCHAR(20),
+    Salary INT,
+    Joining_date DATE,
+    Department VARCHAR(20)
+);
+
+CREATE TABLE Bonus (
+    Worker_id INT,
+    Bonus_date DATE,
+    Bonus_amount INT,
+    FOREIGN KEY (Worker_id) REFERENCES Worker(Worker_id)
+);
+
+CREATE TABLE Title (
+    Worker_id INT,
+    Worker_title VARCHAR(30),
+    Affected_from DATE,
+    FOREIGN KEY (Worker_id) REFERENCES Worker(Worker_id)
+);
+
+INSERT INTO Worker VALUES
+(1,'Rohan','Mehta',120000,'2019-03-15','HR'),
+(2,'Swati','Joshi',95000,'2020-07-22','IT'),
+(3,'Anil','Nair',250000,'2018-01-10','IT'),
+(4,'Deepa','Sharma',450000,'2017-06-01','Finance'),
+(5,'Vikas','Rao',450000,'2020-11-30','Finance'),
+(6,'Kavya','Patel',175000,'2021-03-05','Ops'),
+(7,'Suraj','Das',70000,'2016-09-20','Ops'),
+(8,'Neha','Bhat',88000,'2022-04-11','HR');
+
+INSERT INTO Bonus VALUES
+(1,'2023-03-15',7000),
+(2,'2023-07-22',4500),
+(3,'2023-01-10',6000),
+(1,'2023-09-01',5500),
+(4,'2023-06-01',8000);
+
+INSERT INTO Title VALUES
+(1,'Senior Manager','2022-01-01'),
+(2,'Tech Lead','2022-06-11'),
+(8,'Executive','2023-01-01'),
+(5,'Manager','2022-11-11'),
+(4,'Director','2021-06-01'),
+(7,'Senior Exec','2023-04-01'),
+(6,'Lead Analyst','2022-03-01'),
+(3,'Architect','2021-01-10');
+
+
+
+
+Q1. Retrieve the First_name of all workers from the Worker table.
+SELECT First_name FROM Worker;
+
+
+Q2. Print all worker details ordered by First_name in ascending order.
+SELECT * 
+FROM Worker
+ORDER BY First_name ASC;
+
+
+Q3. Print details of workers with first name 'Kavya' or 'Suraj'.
+SELECT * 
+FROM Worker
+WHERE First_name IN ('Kavya','Suraj');
+
+
+Q4. Print details of workers in the 'IT' department.
+SELECT * 
+FROM Worker
+WHERE Department = 'IT';
+
+
+Q5. Find the number of workers in each department in descending order.
+SELECT Department, COUNT(*) AS Total_Workers
+FROM Worker
+GROUP BY Department
+ORDER BY Total_Workers DESC;
+
+
+Q6. Print details of workers whose First_name ends with 'a' and contains at least 5 characters.
+SELECT *
+FROM Worker
+WHERE First_name LIKE '%a'
+AND LENGTH(First_name) >= 5;
+
+
+Q7. Print details of workers with salary between 90000 and 450000.
+SELECT *
+FROM Worker
+WHERE Salary BETWEEN 90000 AND 450000;
+
+
+Q8. Find the count of employees working in the 'Ops' department.
+SELECT COUNT(*) AS Total_Ops
+FROM Worker
+WHERE Department = 'Ops';
+
+
+Q9. Print details of workers who hold the title 'Manager' or 'Senior Manager'.
+SELECT w.*
+FROM Worker w
+JOIN Title t ON w.Worker_id = t.Worker_id
+WHERE t.Worker_title IN ('Manager','Senior Manager');
+
+
+Q10. Describe the Bonus table.
+DESC Bonus;

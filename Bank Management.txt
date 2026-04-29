@@ -1,0 +1,233 @@
+CREATE TABLE Branch (
+    Branch_code VARCHAR(6) PRIMARY KEY,
+    Branch_name VARCHAR(30) NOT NULL,
+    City VARCHAR(20) NOT NULL,
+    State VARCHAR(20),
+    IFSC VARCHAR(11) NOT NULL,
+    Manager VARCHAR(30),
+    CHECK (Branch_code LIKE 'B%')
+);
+
+CREATE TABLE Account (
+    Account_no VARCHAR(10) PRIMARY KEY,
+    Customer_name VARCHAR(30) NOT NULL,
+    Account_type VARCHAR(10),
+    Branch_code VARCHAR(6),
+    Balance DECIMAL(12,2) NOT NULL,
+    Open_date DATE NOT NULL,
+    CHECK (Account_no LIKE 'A%'),
+    CHECK (Account_type IN ('Savings','Current','FD')),
+    FOREIGN KEY (Branch_code) REFERENCES Branch(Branch_code)
+);
+
+CREATE TABLE Transactions (
+    Txn_id VARCHAR(8) PRIMARY KEY,
+    Account_no VARCHAR(10),
+    Txn_date DATE NOT NULL,
+    Txn_type VARCHAR(10),
+    Amount DECIMAL(10,2) NOT NULL,
+    Description VARCHAR(50),
+    CHECK (Txn_id LIKE 'T%'),
+    CHECK (Txn_type IN ('Credit','Debit')),
+    FOREIGN KEY (Account_no) REFERENCES Account(Account_no)
+);
+
+INSERT INTO Branch VALUES
+('B00001','Andheri Branch','Mumbai','Maharashtra','SBIN0001234','Mr. Desai'),
+('B00002','Connaught Place','Delhi','Delhi','SBIN0001235','Ms. Kapoor'),
+('B00003','MG Road','Bangalore','Karnataka','SBIN0001236','Mr. Rao'),
+('B00004','Anna Nagar','Chennai','Tamil Nadu','SBIN0001237','Ms. Iyer');
+
+INSERT INTO Account VALUES
+('A0001001','Sachin Tendulkar','Savings','B00001',250000.00,'2010-01-15'),
+('A0001002','Sunita Sharma','Current','B00002',750000.00,'2015-03-20'),
+('A0001003','Manish Gupta','Savings','B00001',85000.00,'2018-06-10'),
+('A0001004','Rekha Nair','FD','B00003',1200000.00,'2020-08-05'),
+('A0001005','Tanvir Ahmed','Savings','B00002',45000.00,'2021-11-12'),
+('A0001006','Poonam Jain','Current','B00003',300000.00,'2022-01-01');
+
+INSERT INTO Transactions VALUES
+('T0000001','A0001001','2024-03-01','Credit',50000.00,'Salary'),
+('T0000002','A0001001','2024-03-05','Debit',10000.00,'EMI'),
+('T0000003','A0001002','2024-03-10','Credit',200000.00,'Business'),
+('T0000004','A0001003','2024-03-15','Debit',5000.00,'Shopping'),
+('T0000005','A0001005','2024-03-20','Credit',20000.00,'Freelance'),
+('T0000006','A0001006','2024-03-25','Debit',15000.00,'Rent');
+
+
+
+Q1. Retrieve the Account_no, Customer_name, and Balance of all accounts.
+SELECT Account_no, Customer_name, Balance
+FROM Account;
+
+
+Q2. List all branches located in 'Mumbai'.
+SELECT *
+FROM Branch
+WHERE City = 'Mumbai';
+
+
+Q3. Find the total number of accounts.
+SELECT COUNT(*) AS Total_Accounts
+FROM Account;
+
+
+Q4. Rename the table Branch to Branch_Details.
+RENAME TABLE Branch TO Branch_Details;
+
+
+Q5. List all accounts with balance greater than 200000.
+SELECT *
+FROM Account
+WHERE Balance > 200000;
+
+
+Q6. List accounts whose customer name contains the letter 'a' at the second position.
+SELECT *
+FROM Account
+WHERE Customer_name LIKE '_a%';
+
+
+Q7. Find the maximum and minimum balance across all accounts.
+SELECT MAX(Balance) AS Max_Balance,
+       MIN(Balance) AS Min_Balance
+FROM Account;
+
+
+Q8. Count the number of accounts grouped by Account_type.
+SELECT Account_type, COUNT(*) AS Total_Accounts
+FROM Account
+GROUP BY Account_type;
+
+
+Q9. Create a view containing Account_no, Customer_name, and Account_type.
+CREATE VIEW Account_View AS
+SELECT Account_no, Customer_name, Account_type
+FROM Account;
+
+SELECT * FROM Account_View;
+
+
+Q10. Find the customer name and branch name for all accounts — use joins.
+SELECT a.Customer_name, b.Branch_name
+FROM Account a
+JOIN Branch b ON a.Branch_code = b.Branch_code;
+
+
+Q11. Find the customer name and balance of the account that made transaction 'T0000003' — use nested queries.
+SELECT Customer_name, Balance
+FROM Account
+WHERE Account_no = (
+    SELECT Account_no
+    FROM Transactions
+    WHERE Txn_id = 'T0000003'
+);
+
+
+Q12. Find the total amount credited and debited per account.
+SELECT Account_no,
+       SUM(CASE WHEN Txn_type = 'Credit' THEN Amount ELSE 0 END) AS Total_Credit,
+       SUM(CASE WHEN Txn_type = 'Debit' THEN Amount ELSE 0 END) AS Total_Debit
+FROM Transactions
+GROUP BY Account_no;
+
+
+Q13. List the accounts that have had at least one debit transaction of more than 10000.
+SELECT DISTINCT Account_no
+FROM Transactions
+WHERE Txn_type = 'Debit'
+AND Amount > 10000;
+
+
+Q14. Implement a trigger on the Account table to change Customer_name to uppercase on insert.
+DELIMITER //
+CREATE TRIGGER trg_account_upper
+BEFORE INSERT ON Account
+FOR EACH ROW
+BEGIN
+    SET NEW.Customer_name = UPPER(NEW.Customer_name);
+END //
+DELIMITER ;
+
+INSERT INTO Account VALUES
+('A0001008','hammad shaikh','Savings','B00001',60000,'2024-01-01');
+
+SELECT Customer_name
+FROM Account
+WHERE Account_no = 'A0001008';
+
+
+Q15. Copy the table Account as Acc_Backup.
+CREATE TABLE Acc_Backup AS
+SELECT * FROM Account;
+
+
+Q16. Alter the table by adding a column 'Email' of type Varchar(40).
+ALTER TABLE Account
+ADD Email VARCHAR(40);
+
+
+Q17. Implement a cursor that fetches Account_no and Balance from the Account table and displays them.
+DELIMITER //
+CREATE PROCEDURE Show_Accounts()
+BEGIN
+    DECLARE done INT DEFAULT FALSE;
+    DECLARE acc_no VARCHAR(10);
+    DECLARE bal DECIMAL(12,2);
+    DECLARE cur CURSOR FOR 
+        SELECT Account_no, Balance FROM Account;
+    DECLARE CONTINUE HANDLER FOR NOT FOUND SET done = TRUE;
+    OPEN cur;
+    read_loop: LOOP
+        FETCH cur INTO acc_no, bal;
+        IF done THEN
+            LEAVE read_loop;
+        END IF;
+        SELECT acc_no AS Account_No, bal AS Balance;
+    END LOOP;
+    CLOSE cur;
+END //
+DELIMITER ;
+
+CALL Show_Accounts();
+
+
+Q18. Create a function that labels the transaction as 'High Value' (Amount > 50000), 'Mid Value' (10000–50000), or 'Low Value' (< 10000) based on Amount.
+DELIMITER //
+CREATE FUNCTION Txn_Category(amt DECIMAL(10,2))
+RETURNS VARCHAR(20)
+DETERMINISTIC
+BEGIN
+    DECLARE result VARCHAR(20);
+    IF amt > 50000 THEN
+        SET result = 'High Value';
+    ELSEIF amt BETWEEN 10000 AND 50000 THEN
+        SET result = 'Mid Value';
+    ELSE
+        SET result = 'Low Value';
+    END IF;
+    RETURN result;
+END //
+DELIMITER ;
+
+SELECT Txn_id, Amount, Txn_Category(Amount) AS Category
+FROM Transactions;
+
+
+Q19. Create a procedure using IN and OUT parameters that accepts an Account_no and returns the total credit amount for that account.
+DELIMITER //
+CREATE PROCEDURE Total_Credit (
+    IN acc_no VARCHAR(10),
+    OUT total_amt DECIMAL(12,2)
+)
+BEGIN
+    SELECT SUM(Amount) INTO total_amt
+    FROM Transactions
+    WHERE Account_no = acc_no
+    AND Txn_type = 'Credit';
+END //
+DELIMITER ;
+
+SET @result = 0;
+CALL Total_Credit('A0001001', @result);
+SELECT @result AS Total_Credit_Amount;

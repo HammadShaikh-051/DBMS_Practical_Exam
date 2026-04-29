@@ -1,0 +1,117 @@
+CREATE TABLE Student (
+    Student_id VARCHAR(6) PRIMARY KEY,
+    First_name VARCHAR(20) NOT NULL,
+    Last_name VARCHAR(20) NOT NULL,
+    DOB DATE NOT NULL,
+    Address VARCHAR(50),
+    CGPA DECIMAL(4,2) NOT NULL,
+    Class VARCHAR(10),
+    CHECK (Student_id LIKE 'S%'),
+    CHECK (CGPA >= 0 AND CGPA <= 10)
+);
+
+INSERT INTO Student VALUES
+('S00001','Anjali','Sharma','2003-05-10','Mumbai',8.50,'IT'),
+('S00002','Rohan','Verma','2002-11-20','Pune',7.80,'CS'),
+('S00003','Pooja','Nair','2003-02-15','Bangalore',9.10,'EC'),
+('S00004','Karan','Shah','2001-09-25','Delhi',6.90,'ME'),
+('S00005','Divya','Pillai','2004-01-12','Chennai',8.20,'CS'),
+('S00006','Arjun','Menon','2002-07-30','Mumbai',7.50,'IT'),
+('S00007','Neha','Patel','2003-03-18','Ahmedabad',9.30,'IT');
+
+
+
+Q1. Display all the fields of the Student table.
+SELECT * FROM Student;
+
+
+Q2. Retrieve Student_id and CGPA for all students.
+SELECT Student_id, CGPA
+FROM Student;
+
+
+Q3. Retrieve the average CGPA of all students.
+SELECT AVG(CGPA) AS Avg_CGPA
+FROM Student;
+
+
+Q4. Retrieve the total number of students.
+SELECT COUNT(*) AS Total_Students
+FROM Student;
+
+
+Q5. Retrieve the total CGPA grouped by Class and count similar class names.
+SELECT Class,
+       SUM(CGPA) AS Total_CGPA,
+       COUNT(*) AS Total_Students
+FROM Student
+GROUP BY Class;
+
+
+Q6. Retrieve students whose CGPA is greater than 8.0.
+SELECT *
+FROM Student
+WHERE CGPA > 8.0;
+
+
+Q7. Display student names in descending alphabetical order.
+SELECT First_name
+FROM Student
+ORDER BY First_name DESC;
+
+
+Q8. Display details of students whose First_name is 'Anjali' and CGPA is greater than 7.5.
+SELECT *
+FROM Student
+WHERE First_name = 'Anjali'
+AND CGPA > 7.5;
+
+
+Q9. Create a function that grades students as 'Outstanding' (CGPA >= 9), 'Excellent' (>= 8), 'Good' (>= 7), or 'Average' (< 7).
+DELIMITER //
+CREATE FUNCTION Grade_Category(cg DECIMAL(4,2))
+RETURNS VARCHAR(20)
+DETERMINISTIC
+BEGIN
+    DECLARE result VARCHAR(20);
+    IF cg >= 9 THEN
+        SET result = 'Outstanding';
+    ELSEIF cg >= 8 THEN
+        SET result = 'Excellent';
+    ELSEIF cg >= 7 THEN
+        SET result = 'Good';
+    ELSE
+        SET result = 'Average';
+    END IF;
+    RETURN result;
+END //
+DELIMITER ;
+
+SELECT First_name, CGPA,
+       Grade_Category(CGPA) AS Grade
+FROM Student;
+
+
+Q10. Implement a cursor that concatenates First_name and Last_name and displays the full name of each student.
+DELIMITER //
+CREATE PROCEDURE Show_Full_Names()
+BEGIN
+    DECLARE done INT DEFAULT FALSE;
+    DECLARE fname VARCHAR(20);
+    DECLARE lname VARCHAR(20);
+    DECLARE cur CURSOR FOR
+        SELECT First_name, Last_name FROM Student;
+    DECLARE CONTINUE HANDLER FOR NOT FOUND SET done = TRUE;
+    OPEN cur;
+    read_loop: LOOP
+        FETCH cur INTO fname, lname;
+        IF done THEN
+            LEAVE read_loop;
+        END IF;
+        SELECT CONCAT(fname, ' ', lname) AS Full_Name;
+    END LOOP;
+    CLOSE cur;
+END //
+DELIMITER ;
+
+CALL Show_Full_Names();
